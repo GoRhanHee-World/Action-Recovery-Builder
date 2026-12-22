@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sm8250-pbrp-${{ github.ref }}
+  group: exynos9820-pbrp-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -21,11 +21,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [x1q, y2q, z3q, c1q, c2q]
+        target: [beyond0lte, beyond1lte, beyond2lte, beyondx, d1, d1xks, d2s, d2x, d2xks]
     env:
-      DEVICE_TREE_URL: https://github.com/GoRhanHee-World/android_device_samsung_sm8250_twrp.git
-      DEVICE_TREE_BRANCH: ${{ matrix.target }}
-      DEVICE_PATH: device/samsung/${{ matrix.target }}
+      DEVICE_TREE_URL: https://github.com/GoRhanHee-World/android_device_samsung_exynos9820.git
+      DEVICE_TREE_BRANCH: android-12.1
+      DEVICE_PATH: device/samsung/exynos9820
       DEVICE_NAME: ${{ matrix.target }}
       RECOVERY_NAME: PBRP
       MANIFEST_BRANCH: android-12.1
@@ -69,24 +69,18 @@ jobs:
         run: |
           repo sync -c -j"$(nproc --all)" --force-sync --no-clone-bundle --no-tags
 
-      - name: Clone device tree and Qualcomm dependencies
+      - name: Clone device tree
         working-directory: workspace
         run: |
           git clone --depth=1 --branch "$DEVICE_TREE_BRANCH" "$DEVICE_TREE_URL" "$DEVICE_PATH"
-          if [[ -d device/qcom/twrp-common/.git ]]; then
-            git -C device/qcom/twrp-common fetch --depth=1 https://github.com/TeamWin/android_device_qcom_twrp-common.git android-12.1
-            git -C device/qcom/twrp-common checkout --detach FETCH_HEAD
-          else
-            git clone --depth=1 --branch android-12.1 https://github.com/TeamWin/android_device_qcom_twrp-common.git device/qcom/twrp-common
-          fi
           python3 - <<'PYCODE'
           import os
           from pathlib import Path
           tree = Path(os.environ["DEVICE_PATH"])
           target = os.environ["DEVICE_NAME"]
           product = tree / f"twrp_{target}.mk"
-          content = product.read_text().replace("vendor/twrp/config/common.mk", "vendor/pb/config/common.mk")
-          content = content.replace(f"PRODUCT_NAME := twrp_{target}", f"PRODUCT_NAME := pb_{target}")
+          # The product file derives its vendor and product name from its own filename.
+          content = product.read_text()
           content = f"PB_CODE := {target}\nTARGET_VENDOR := samsung\n" + content
           (tree / f"pb_{target}.mk").write_text(content)
           product.unlink()
@@ -117,7 +111,7 @@ jobs:
           output_dir="out/target/product/$DEVICE_NAME"
           artifact_dir="$RUNNER_TEMP/recovery-artifacts"
           date_short="$(date -u +%Y%m%d)"
-          artifact_name="${RECOVERY_NAME}-sm8250-${DEVICE_NAME}-${date_short}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          artifact_name="${RECOVERY_NAME}-exynos9820-${DEVICE_NAME}-${date_short}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           test -s "$output_dir/recovery.img"
           mkdir -p "$artifact_dir"
           cp "$output_dir/recovery.img" "$artifact_dir/$artifact_name.img"
@@ -143,7 +137,7 @@ jobs:
           files: ${{ runner.temp }}/recovery-artifacts/*
           fail_on_unmatched_files: true
           name: pbrp-${{ matrix.target }}-${{ steps.archive.outputs.date_short }}
-          tag_name: sm8250-pbrp-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          tag_name: exynos9820-pbrp-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
           body: |
             Recovery: PBRP
             Device: ${{ matrix.target }}

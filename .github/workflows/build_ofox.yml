@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: sm8250-ofox-${{ github.ref }}
+  group: exynos9820-ofox-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -21,11 +21,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [x1q, y2q, z3q, c1q, c2q]
+        target: [beyond0lte, beyond1lte, beyond2lte, beyondx, d1, d1xks, d2s, d2x, d2xks]
     env:
-      DEVICE_TREE_URL: https://github.com/GoRhanHee-World/android_device_samsung_sm8250_twrp.git
-      DEVICE_TREE_BRANCH: ${{ matrix.target }}
-      DEVICE_PATH: device/samsung/${{ matrix.target }}
+      DEVICE_TREE_URL: https://github.com/GoRhanHee-World/android_device_samsung_exynos9820.git
+      DEVICE_TREE_BRANCH: android-12.1
+      DEVICE_PATH: device/samsung/exynos9820
       DEVICE_NAME: ${{ matrix.target }}
       RECOVERY_NAME: OrangeFox
       MANIFEST_BRANCH: fox_12.1
@@ -64,16 +64,10 @@ jobs:
           cd "$RUNNER_TEMP/orangefox-sync"
           ./orangefox_sync.sh --branch 12.1 --path "$GITHUB_WORKSPACE/workspace"
 
-      - name: Clone device tree and Qualcomm dependencies
+      - name: Clone device tree
         working-directory: workspace
         run: |
           git clone --depth=1 --branch "$DEVICE_TREE_BRANCH" "$DEVICE_TREE_URL" "$DEVICE_PATH"
-          if [[ -d device/qcom/twrp-common/.git ]]; then
-            git -C device/qcom/twrp-common fetch --depth=1 https://github.com/TeamWin/android_device_qcom_twrp-common.git android-12.1
-            git -C device/qcom/twrp-common checkout --detach FETCH_HEAD
-          else
-            git clone --depth=1 --branch android-12.1 https://github.com/TeamWin/android_device_qcom_twrp-common.git device/qcom/twrp-common
-          fi
 
       - name: Set swap space
         uses: pierotofy/set-swap-space@master
@@ -97,7 +91,7 @@ jobs:
           output_dir="out/target/product/$DEVICE_NAME"
           artifact_dir="$RUNNER_TEMP/recovery-artifacts"
           date_short="$(date -u +%Y%m%d)"
-          artifact_name="${RECOVERY_NAME}-sm8250-${DEVICE_NAME}-${date_short}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          artifact_name="${RECOVERY_NAME}-exynos9820-${DEVICE_NAME}-${date_short}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           test -s "$output_dir/recovery.img"
           mkdir -p "$artifact_dir"
           cp "$output_dir/recovery.img" "$artifact_dir/$artifact_name.img"
@@ -123,7 +117,7 @@ jobs:
           files: ${{ runner.temp }}/recovery-artifacts/*
           fail_on_unmatched_files: true
           name: ofox-${{ matrix.target }}-${{ steps.archive.outputs.date_short }}
-          tag_name: sm8250-ofox-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          tag_name: exynos9820-ofox-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
           body: |
             Recovery: OrangeFox
             Device: ${{ matrix.target }}
